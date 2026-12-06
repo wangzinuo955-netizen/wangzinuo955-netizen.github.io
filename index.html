@@ -2,256 +2,37 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>口译练习室 · AI 复盘</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%237b1f2e'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Georgia,serif'%3EI%3C/text%3E%3C/svg%3E" />
-<script>
-/* 本页面完全免登录：清理可能残留的失效登录凭证，避免 SDK 用坏凭证触发 401 */
-(function () {
-  try {
-    for (var i = localStorage.length - 1; i >= 0; i--) {
-      var k = localStorage.key(i);
-      if (k && k.indexOf('workbuddy-cloud.session') === 0) localStorage.removeItem(k);
-    }
-    for (var j = sessionStorage.length - 1; j >= 0; j--) {
-      var s = sessionStorage.key(j);
-      if (s && s.indexOf('workbuddy-cloud.session') === 0) sessionStorage.removeItem(s);
-    }
-  } catch (e) {}
-})();
-</script>
 <style>
-  :root {
-    --wine: #7b1f2e; --wine-dark: #5e1622; --wine-soft: #f6ecee;
-    --ink: #2b2530; --muted: #6f6673; --line: #e7dfe2; --bg: #faf7f5; --card: #fff;
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #faf7f5; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: none; display: block; }
+  #loading {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: linear-gradient(135deg,#7b1f2e,#5e1622); color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; z-index: 2; transition: opacity .4s;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
-    color: var(--ink); background: var(--bg); line-height: 1.65; -webkit-font-smoothing: antialiased;
-  }
-  header.top {
-    background: linear-gradient(135deg, var(--wine) 0%, var(--wine-dark) 100%);
-    color: #fff; padding: 30px 20px 26px; text-align: center;
-  }
-  header.top h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 1px; }
-  header.top p { margin: 8px 0 0; font-size: 14px; opacity: .88; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 18px 60px; }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 24px; box-shadow: 0 4px 18px rgba(60,20,30,.05); margin-bottom: 22px;
-  }
-  .card h2 { margin: 0 0 18px; font-size: 17px; color: var(--wine); border-left: 4px solid var(--wine); padding-left: 10px; }
-  .row { margin-bottom: 16px; }
-  .row label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 7px; }
-  .row .hint { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
-  input[type=text], select, textarea {
-    width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px;
-    font-size: 14px; font-family: inherit; color: var(--ink); background: #fff; outline: none;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  input[type=text]:focus, select:focus, textarea:focus { border-color: var(--wine); box-shadow: 0 0 0 3px rgba(123,31,46,.1); }
-  textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
-  textarea.big { min-height: 150px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    background: var(--wine); color: #fff; border: none; border-radius: 10px;
-    padding: 13px 26px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .15s, transform .05s;
-  }
-  .btn:hover { background: var(--wine-dark); }
-  .btn:active { transform: translateY(1px); }
-  .btn:disabled { opacity: .6; cursor: not-allowed; }
-  .btn.wide { width: 100%; }
-  .status { font-size: 13px; color: var(--muted); margin-top: 12px; text-align: center; min-height: 20px; }
-  .status.err { color: #b3261e; }
-  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  #result { display: none; }
-  .score-hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; background: var(--wine-soft); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
-  .score-num { font-size: 52px; font-weight: 800; color: var(--wine); line-height: 1; min-width: 90px; text-align: center; }
-  .score-num small { font-size: 16px; font-weight: 500; }
-  .score-hero .meta { flex: 1; min-width: 200px; }
-  .score-hero .meta .t { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-  .score-hero .meta .d { font-size: 13px; color: var(--muted); }
-  .bars { margin-top: 6px; }
-  .bar-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
-  .bar-row .name { width: 76px; font-size: 13px; color: var(--muted); flex-shrink: 0; }
-  .bar-track { flex: 1; height: 8px; background: #ece4e6; border-radius: 6px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--wine); border-radius: 6px; width: 0; transition: width .5s ease; }
-  .bar-row .val { width: 34px; text-align: right; font-size: 13px; font-weight: 600; }
-  .block { margin-bottom: 18px; }
-  .block h3 { font-size: 14px; margin: 0 0 8px; color: var(--wine); display: flex; align-items: center; gap: 7px; }
-  .block h3::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--wine); }
-  .block ul { margin: 0; padding-left: 20px; }
-  .block li { font-size: 14px; margin: 5px 0; }
-  .summary-text { font-size: 14px; background: #fbf8f8; border: 1px solid var(--line); border-radius: 9px; padding: 14px; }
-  .opt-text { font-size: 14px; white-space: pre-wrap; background: #f7fbf8; border: 1px solid #d9ecdf; border-radius: 9px; padding: 14px; }
-  table.term { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.term th, table.term td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  table.term th { background: var(--wine-soft); color: var(--wine); font-weight: 600; }
-  .disclaimer { font-size: 12px; color: var(--muted); margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
-  .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .pill { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 20px; background: var(--wine-soft); color: var(--wine); font-weight: 600; }
-  @media (max-width: 620px) { .grid2 { grid-template-columns: 1fr; } .card { padding: 18px; } .score-num { font-size: 44px; } }
+  #loading .spin { width: 30px; height: 30px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: s .8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  #loading.hide { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>口译练习室 · AI 复盘</h1>
-  <p>粘贴你的口译转写，获得专业的评分与改进建议</p>
-</header>
-
-<div class="wrap">
-  <section class="card">
-    <h2>练习材料</h2>
-    <div class="grid2">
-      <div class="row">
-        <label for="direction">翻译方向</label>
-        <select id="direction">
-          <option value="en-zh">英译中（English → 中文）</option>
-          <option value="zh-en">中译英（中文 → English）</option>
-        </select>
-      </div>
-      <div class="row">
-        <label for="title">材料标题 <span class="hint">选填</span></label>
-        <input type="text" id="title" placeholder="例如：气候变化演讲" />
-      </div>
-    </div>
-    <div class="row">
-      <label for="original">原文 <span class="hint">选填，有的话评分更准确</span></label>
-      <textarea id="original" placeholder="粘贴演讲或对话原文……"></textarea>
-    </div>
-    <div class="row">
-      <label for="reference">参考译文 <span class="hint">选填</span></label>
-      <textarea id="reference" placeholder="粘贴标准 / 参考译文……"></textarea>
-    </div>
-    <div class="row">
-      <label for="transcript">我的口译转写 <span class="hint">必填</span></label>
-      <textarea id="transcript" class="big" placeholder="把你自己的口译内容（文字）粘贴到这里……"></textarea>
-    </div>
-    <button class="btn wide" id="go">生成 AI 复盘</button>
-    <div class="status" id="status">AI 已就绪 · 无需登录</div>
-  </section>
-
-  <section class="card" id="result">
-    <h2>复盘结果 <span class="pill" id="modelTag"></span></h2>
-    <div class="score-hero">
-      <div class="score-num"><span id="overall">--</span><small> / 100</small></div>
-      <div class="meta">
-        <div class="t" id="verdict">综合评分</div>
-        <div class="d" id="basis"></div>
-        <div class="bars" id="bars"></div>
-      </div>
-    </div>
-    <div class="block"><h3>总体评价</h3><div class="summary-text" id="summary"></div></div>
-    <div class="grid2">
-      <div class="block"><h3>亮点</h3><ul id="strengths"></ul></div>
-      <div class="block"><h3>待改进</h3><ul id="limitations"></ul></div>
-    </div>
-    <div class="grid2">
-      <div class="block"><h3>误译</h3><ul id="mistranslations"></ul></div>
-      <div class="block"><h3>漏译</h3><ul id="omissions"></ul></div>
-    </div>
-    <div class="grid2">
-      <div class="block"><h3>增译</h3><ul id="additions"></ul></div>
-      <div class="block"><h3>术语评价</h3><div id="terminology"></div></div>
-    </div>
-    <div class="block"><h3>优化后的参考表达</h3><div class="opt-text" id="optimized"></div></div>
-    <div class="disclaimer" id="disclaimer"></div>
-  </section>
-
-  <div class="foot">AI 生成的反馈仅供参考，不等同于专业人工评分。</div>
-</div>
-
-<script src="/vendor/workbuddy-cloud-sdk.js"></script>
-<script src="/api-shim.js"></script>
+<div id="loading"><div class="spin"></div><div>正在载入口译练习室…</div></div>
+<iframe id="app" src="about:blank" title="口译练习室 · AI 复盘" allow="microphone; autoplay"></iframe>
 <script>
 (function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var btn = $('go'), status = $('status');
-  function setStatus(text, isErr) { status.textContent = text; status.className = 'status' + (isErr ? ' err' : ''); }
-  function fillList(id, items) {
-    var ul = $(id); ul.innerHTML = '';
-    (Array.isArray(items) ? items : []).forEach(function (x) {
-      var li = document.createElement('li'); li.textContent = typeof x === 'string' ? x : JSON.stringify(x); ul.appendChild(li);
-    });
-    if (!ul.children.length) { var li = document.createElement('li'); li.textContent = '—'; li.style.color = '#9a919b'; ul.appendChild(li); }
-  }
-  var SCORE_LABELS = [['accuracy','准确率'],['completeness','完整度'],['terminology','术语'],['fluency','流畅度'],['logic','逻辑']];
-  function render(data) {
-    $('overall').textContent = (typeof data.overall === 'number') ? data.overall : '--';
-    $('verdict').textContent = (data.overall >= 85) ? '表现优秀' : (data.overall >= 70) ? '表现良好' : (data.overall >= 55) ? '继续加油' : '有待提升';
-    $('basis').textContent = (data.basis === 'full-reference') ? '基于原文与参考译文的完整评估' : '基于转写文本的单文本评估';
-    $('modelTag').textContent = data.model ? String(data.model) : 'WorkBuddy AI';
-    var bars = $('bars'); bars.innerHTML = ''; var hasAny = false;
-    SCORE_LABELS.forEach(function (pair) {
-      var v = data.scores && data.scores[pair[0]];
-      var row = document.createElement('div'); row.className = 'bar-row';
-      var name = document.createElement('span'); name.className = 'name'; name.textContent = pair[1];
-      var track = document.createElement('div'); track.className = 'bar-track';
-      var fill = document.createElement('div'); fill.className = 'bar-fill';
-      var val = document.createElement('span'); val.className = 'val';
-      if (typeof v === 'number') { hasAny = true; fill.style.width = v + '%'; val.textContent = v; }
-      else { fill.style.width = '0%'; val.textContent = '—'; }
-      track.appendChild(fill); row.appendChild(name); row.appendChild(track); row.appendChild(val); bars.appendChild(row);
-    });
-    bars.style.display = hasAny ? '' : 'none';
-    $('summary').textContent = data.summary || '（暂无总体评价）';
-    fillList('strengths', data.strengths); fillList('limitations', data.limitations);
-    fillList('mistranslations', data.mistranslations); fillList('omissions', data.omissions); fillList('additions', data.additions);
-    var termBox = $('terminology'); termBox.innerHTML = '';
-    var terms = Array.isArray(data.terminologyReview) ? data.terminologyReview : [];
-    if (!terms.length) { var p = document.createElement('div'); p.textContent = '—'; p.style.color = '#9a919b'; termBox.appendChild(p); }
-    else {
-      var table = document.createElement('table'); table.className = 'term';
-      var thead = document.createElement('thead'); thead.innerHTML = '<tr><th>原文术语</th><th>建议译法</th><th>你的版本</th><th>评价</th></tr>'; table.appendChild(thead);
-      var tbody = document.createElement('tbody');
-      terms.forEach(function (t) {
-        var tr = document.createElement('tr');
-        ['originalTerm','recommendedTranslation','userVersion','evaluation'].forEach(function (k) {
-          var td = document.createElement('td'); td.textContent = (t && t[k] != null && t[k] !== '') ? String(t[k]) : '—'; tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-      table.appendChild(tbody); termBox.appendChild(table);
-    }
-    $('optimized').textContent = data.optimizedInterpretation || '（暂无优化表达）';
-    $('disclaimer').textContent = data.disclaimer || 'AI 生成的反馈仅供参考，不等同于专业人工评分。';
-    $('result').style.display = 'block';
-  }
-  btn.addEventListener('click', function () {
-    var transcript = $('transcript').value.trim();
-    if (!transcript) { setStatus('请先粘贴你的口译转写文字。', true); $('transcript').focus(); return; }
-    var payload = {
-      original: $('original').value.trim(), reference: $('reference').value.trim(),
-      userTranscript: transcript, direction: $('direction').value, title: $('title').value.trim() || '口译练习'
-    };
-    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 正在生成复盘…';
-    setStatus('AI 正在分析，通常需要 10–60 秒，请稍候。');
-    $('result').style.display = 'none';
-    var done = false;
-    var guard = setTimeout(function () {
-      if (done) return; done = true; btn.disabled = false; btn.textContent = '生成 AI 复盘';
-      setStatus('时间较长，仍在分析中。若一直无结果，请检查网络后重试。', true);
-    }, 150000);
-    fetch('/api/ai/review', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    }).then(function (r) {
-      return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
-    }).then(function (res) {
-      done = true; clearTimeout(guard); btn.disabled = false; btn.textContent = '生成 AI 复盘';
-      if (!res.ok || res.data.error) { setStatus(res.data.error || ('请求失败（' + res.status + '），请重试。'), true); return; }
-      render(res.data); setStatus('复盘已生成。');
-      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }).catch(function (e) {
-      done = true; clearTimeout(guard); btn.disabled = false; btn.textContent = '生成 AI 复盘';
-      setStatus('网络异常：' + (e && e.message ? e.message : '请重试'), true);
-    });
-  });
+  var APP = 'https://interpreting-lab.app.workbuddy.host/?sharecode=YDFBGLS7DQ';
+  var frame = document.getElementById('app');
+  var loading = document.getElementById('loading');
+  var loaded = false;
+  function showApp() { if (loaded) return; loaded = true; loading.classList.add('hide'); }
+  frame.addEventListener('load', showApp);
+  setTimeout(showApp, 8000);
+  frame.src = APP;
 })();
 </script>
 </body>
